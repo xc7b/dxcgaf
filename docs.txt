@@ -1,0 +1,2446 @@
+Loading
+One line is enough. If the script runs again, NextUI destroys the previous instance first. The window opens and closes with INSERT or R-SHIFT.
+
+local NextUI = loadstring(game:HttpGet("https://diser.me/nextui/source.lua"))()
+CopyCopy
+Window
+NextUI:CreateWindow(options) creates the window. Drag the header or the logo area to move it, the window follows the mouse with a soft delay. The palette button opens a theme picker, the minus button hides the window and the x button unloads NextUI.
+
+Option	Type	Default	Description
+Title	string	"NextUI"	Logo text at the top of the sidebar, shown in title case.
+LogoFont	Enum.Font	bold UI font	Font of the logo text in the sidebar.
+SubTitle	string	nil	Centered text in the footer bar.
+Size	Vector2	820, 520	Size of the window in pixels.
+Resizable	boolean	true	Shows a size changer in the bottom right corner. The start Size is the maximum, the window can only be made smaller.
+MinSize	Vector2	72% of Size	Smallest size the window can be dragged to.
+Search	boolean	true	Shows the search bar in the header. SearchWidth (default 180) sets its width. Window:FocusSearch() puts the cursor into the search bar.
+TabWidth	number	200	Width of the tab sidebar.
+Collapsible	boolean	true	Shows a button at the left of the header that collapses the sidebar to icons only. Hovering a tab then shows its name.
+Collapsed	boolean	false	Starts with the sidebar collapsed. CollapsedWidth (default 60) sets its width. At runtime use Window:SetSidebar(bool), Window:ToggleSidebar() and Window:IsSidebarCollapsed().
+Stars	boolean	true	Shows slow shooting stars behind the cards. StarCount (default 3) sets how many can fly at once and StarColor a fixed color, the accent color is used by default. At runtime use Window:SetStars(bool) and read the state with Window:GetStars().
+Profile	boolean	true	Shows your avatar, display name and username at the bottom of the sidebar.
+Theme	string	"Rose"	Rose, Crimson, Onyx, Dark, Darker, Light, Aqua, Lagoon, Amethyst, Emerald, Toxic or Noir.
+Glass	boolean	false	Starts with the see-through Glass look. It works on top of every theme, see Themes. At runtime use NextUI:SetGlass(bool).
+ToggleKeys	table	Insert, RightShift	Keys that show and hide the window. Can be changed at runtime with NextUI:SetMenuKey(key) or a keybind with MenuKey = true.
+ToggleKey	KeyCode	nil	Shortcut for a single toggle key.
+MobileButton	boolean, string or table	false	Adds a floating round button that shows and hides the window, for touch users without an Insert key. true always shows it, "Auto" only on touch devices without a keyboard. A table customises it: { Icon = "menu", Size = 48, Position = UDim2.new(1, -38, 0.35, 0), Draggable = true }. A tap toggles the window, dragging moves the button. The instance is available as Window.MobileButton.
+ThemePicker	boolean	true	Shows the palette button in the header that opens a theme list.
+Global settings. A few fields on the NextUI table change how every window looks. Set them before CreateWindow. NextUI.TitleCase (default true) shows titles in title case, set it to false to keep your text as written. NextUI.TextScale (default 1.15) scales all text. NextUI.TipLength (default 16) and NextUI.ButtonTipLength (default 22) set how many characters a title may have before it is cut off and gets a tooltip with the full text. NextUI.ThemeSweep turns the theme wipe on or off, see Themes.
+
+local Window = NextUI:CreateWindow({
+    Title = "My Hub", SubTitle = "v1.3.4", Theme = "Amethyst",
+    Size = Vector2.new(820, 520),
+})
+Window:Toggle(false)
+Window:Toggle()
+Window:SelectTab(2)
+CopyCopy
+Tabs and sections
+Tabs live in the sidebar. Window:AddCategory(name) adds a small group heading above the tabs that follow it. AddTab takes a name and an icon. The icon can be the name of a Lucide icon from the Fluent icon set such as "crosshair", a full key like "lucide-crosshair" or a rbxassetid number. The icon list loads from diser.me/nextui/icons.lua on the first start and is cached as NextUI/icons.lua in your executor workspace, so later starts read it from disk and refresh it in the background. Icons are loaded lazily: only the icons your UI actually uses are preloaded. NextUI:PreloadAllIcons() preloads the whole list if you want that. An unknown icon name prints an error line in the console.
+
+AddSection creates a card and the cards fill two columns in turn. Pass a name, or a table with Title, Icon, Toggle (adds a switch to the card header), Flag, Default, Callback, Side (Left, Right or Full) and Dim (blocks the card while the switch is off). Elements added straight to a tab appear in a full width card at the top.
+
+Set Collapsible = true to add an arrow to the card header. Clicking the header folds the card down to its title. Collapsed = true starts the card folded and OnCollapse is called with the new state. The state is saved in configs automatically under the key section:Tab:Title, pass CollapseFlag to choose your own key. Searching for an element inside a folded card opens the card first. The returned card has :Collapse(), :Expand(), :ToggleCollapsed(), :SetCollapsed(v) and :IsCollapsed().
+
+Window:AddCategory("Combat")
+local Aim = Window:AddTab("Aimbot", "crosshair")
+
+local Card = Aim:AddSection({ Title = "Aimbot", Icon = "crosshair", Toggle = true, Flag = "aim_on", Default = true })
+Card:AddToggle({ Title = "Visible check", Flag = "visible" })
+Card:AddSlider({ Title = "Field of view", Min = 10, Max = 180, Default = 90 })
+
+local Extra = Aim:AddSection({ Title = "Extra", Icon = "settings", Collapsible = true, Collapsed = true, CollapseFlag = "extra_folded" })
+Extra:AddToggle({ Title = "Team check", Flag = "team" })
+CopyCopy
+Top tabs
+A sidebar tab can have more tabs in a bar at the top of its page. The sidebar entry opens the main tab, which is the normal content of the tab, and the bar lists the main tab followed by every sub tab you add. Tab:AddSubTab(name, icon) adds one and returns a sub tab with the same Add methods as a tab, for example AddSection, AddToggle or AddButton. A tab without sub tabs shows no bar and looks exactly like before.
+
+Pass a table to add a badge: AddSubTab({ Title = "Misc", Icon = "settings", Badge = "NEW" }). The window remembers the last opened top tab of every sidebar tab. Search, favorites and the header breadcrumb know about sub tabs and show Tab > Sub Tab > Section. Sub tabs can not have their own sub tabs. Not to be confused with Inner tabs, which live inside a card.
+
+Option / Method	Description
+MainName	Option of AddTab. Name of the main tab in the bar, default "Main".
+MainIcon	Option of AddTab. Lucide icon name for the main tab in the bar.
+MainTab	Option of AddTab. Set to false to hide the main tab when the tab only uses sub tabs.
+Tab:AddSubTab(name, icon)	Adds a top tab and returns it. The name can also be a table with Title, Icon and Badge.
+SubTab:Select()	Opens the sidebar tab and this top tab.
+Tab:SelectMain()	Opens the sidebar tab and its main tab.
+Tab:Select(view)	Opens the sidebar tab and the given view, the tab itself or one of its sub tabs. Without view it opens the last used one.
+local Combat = Window:AddTab({ Title = "Combat", Icon = "crosshair", MainName = "General" })
+Combat:AddSection({ Title = "Aimbot", Icon = "crosshair" }):AddToggle({ Title = "Enabled", Flag = "aim_on" })
+
+local Visuals = Combat:AddSubTab("Visuals", "eye")
+local Esp = Visuals:AddSection({ Title = "ESP", Icon = "eye" })
+Esp:AddToggle({ Title = "Boxes", Flag = "esp_boxes" })
+
+local Misc = Combat:AddSubTab({ Title = "Misc", Icon = "settings", Badge = "NEW" })
+Misc:AddButton({ Title = "Back To General", Callback = function() Combat:SelectMain() end })
+
+Visuals:Select()
+CopyCopy
+Elements
+Every element accepts Title and an optional Description, which makes the row taller. Name works as an alias for Title. Toggles are drawn as checkboxes, set Style = "Switch" for a pill switch.
+
+Method	Options	Returns
+AddButton	Title, Description, Callback, Loading, Hold, HoldTime	:SetLoading(v) :IsLoading()
+AddToggle	Title, Description, Default, Style, Flag, Callback(state), Keybind, Bind, KeyMode	:Set(v) :Get() :SetKey(key) :GetKey()
+AddSlider	Title, Min, Max, Default, Increment, Suffix, BarWidth, FineFactor, Flag, Callback(value), Toggle, ToggleFlag, ToggleDefault, ToggleCallback(state)	:Set(v) :Get() :SetToggle(v) :GetToggle()
+AddDropdown	Title, Values, Default, Multi, Search, Flag, Callback(value)	:Set :Get :Refresh(values)
+AddNumberInput	Title, Min, Max, Default, Increment, Suffix, Flag, Callback(value)	:Set(v) :Get()
+AddRangeSlider	Title, Min, Max, Default, DefaultMin, DefaultMax, Increment, Suffix, Flag, Callback(low, high)	:Set({low, high}) :SetRange(low, high) :SetMin(v) :SetMax(v) :Get()
+AddMultiSelect	Title, Values, Default, Limit, Placeholder, Flag, Callback(list)	:Set(list) :Get() :Refresh(values)
+AddProgress	Title, Min, Max, Default, Suffix, Color, Smooth, Flag, Callback(value)	:Set(v) :Get()
+AddImage	Image, Title, Description, Height, Fit, Callback	:SetImage(id) :Set(title, description)
+AddTabs	list of names, or Tabs and Default	:AddTab(name) :Select(name) :Get() .Pages
+AddTextbox	Title, Default, Placeholder, Numeric, Finished, Flag, Callback(text, enter)	:Set(s) :Get()
+AddKeybind	Title, Default, Mode, Flag, Callback, ChangedCallback(key), MenuKey	:Set(key) :Get() :GetState()
+AddConfigManager	Flag (optional)	the dropdown
+AddColorPicker	Title, Default, Flag, Callback(color)	:Set(color) :Get()
+AddParagraph	Title, Content	:Set(title, content)
+AddTitle / AddLabel	text	:Set(text)
+AddDivider	none	nothing
+Locked state. Buttons, toggles, sliders, range sliders, dropdowns, multi selects, textboxes, keybinds and color pickers accept Locked = true. A locked element is dimmed and ignores input. Change it at runtime with :SetLocked(bool) and read it with :IsLocked(). Setting values from code with :Set still works.
+
+Locked reason. Add LockedReason = "Premium only" and hovering a locked element shows that text as a tooltip, so players know why it is disabled. Change it later with :SetLockedReason(text) (nil removes it) or pass it as the second argument: :SetLocked(true, "Requires level 10"). Without a reason the element simply stays dimmed.
+
+Toggle and button
+A button shows a small spinner and ignores further clicks while its callback runs. This happens automatically when the callback yields for more than about 0.15 seconds (HTTP calls, task.wait). For work that continues in the background, call :SetLoading(true) yourself and :SetLoading(false) when it is done. Loading = true starts the button in that state.
+
+Hold to confirm. Add Hold = true to a button and the callback only runs after the player keeps it pressed for 1.2 seconds. A bar in the accent color fills while holding and drains again when the player lets go early. Use Hold = 2.5 or HoldTime = 2.5 for a custom duration in seconds. It works with mouse and touch and is a good replacement for a confirm dialog on dangerous actions.
+
+If a button callback throws an error, the button flashes red for a moment and the error is still printed with warn, so a broken action is visible without opening the console.
+
+local Speed = Main:AddToggle({
+    Title = "Auto farm", Description = "Collects coins for you",
+    Flag = "farm", Default = false,
+    Callback = function(on) print("Auto farm:", on) end,
+})
+Speed:Set(true)
+
+Main:AddToggle({
+    Title = "Fly", Flag = "fly",
+    Keybind = Enum.KeyCode.X, KeyMode = "Toggle",
+    Callback = function(on) print("Fly:", on) end,
+})
+
+Main:AddButton({
+    Title = "Rejoin", Description = "Joins a new server",
+    Callback = function() game:GetService("TeleportService"):Teleport(game.PlaceId) end,
+})
+
+Main:AddButton({
+    Title = "Reset Stats", Description = "Hold to confirm", Hold = 1.5,
+    Callback = function() print("Stats reset") end,
+})
+CopyCopy
+Toggle extras
+A toggle can carry small extras on its right side, next to the keybind. Color adds a color swatch that opens a color picker popup, it takes a Color3 or a table with Title, Flag, Default, DefaultAlpha, Rainbow, RainbowSpeed and Callback(color, alpha). Options adds a gear button that opens a popup with any elements you like. Pass a function that gets the popup, or a list of element tables where Type is the name of the method without Add. OptionsTitle and OptionsWidth (default 260) change the popup. Flags inside the popup are saved in configs like every other flag. The toggle returns the popup as Toggle.Menu and the picker as Toggle.ColorPicker.
+
+Esp:AddToggle({
+    Title = "Boxes", Flag = "boxes",
+    Keybind = Enum.KeyCode.X,
+    Color = { Flag = "boxes_color", Default = Color3.fromRGB(255, 120, 170) },
+    Options = {
+        { Type = "Toggle", Title = "Filled", Flag = "boxes_fill", Style = "Switch" },
+        { Type = "Slider", Title = "Thickness", Flag = "boxes_thick", Min = 1, Max = 5, Default = 1 },
+    },
+})
+
+Esp:AddToggle({
+    Title = "Names", Flag = "names", Color = Color3.fromRGB(255, 255, 255),
+    Options = function(menu)
+        menu:AddSlider({ Title = "Text Size", Flag = "names_size", Min = 10, Max = 24, Default = 14 })
+    end,
+})
+CopyCopy
+Slider
+Drag or click the bar. Increment controls the step size and decimals work too. Hold Ctrl while dragging for fine adjustment (FineFactor, default 0.1), click the number to type an exact value and right click the bar or the number to reset to Default. BarWidth sets the bar length in pixels.
+
+Main:AddSlider({
+    Title = "Time of day", Flag = "clock",
+    Min = 0, Max = 24, Default = 14, Increment = 0.5, Suffix = " h", BarWidth = 140,
+    Callback = function(v) game:GetService("Lighting").ClockTime = v end,
+})
+
+Main:AddSlider({
+    Title = "WalkSpeed", Flag = "walkspeed",
+    Min = 16, Max = 120, Default = 16,
+    Toggle = true, ToggleFlag = "walkspeed_on", ToggleDefault = false,
+    ToggleCallback = function(on) print("WalkSpeed switch:", on) end,
+})
+CopyCopy
+Number input
+A field with a - and a + button for exact values, for the cases where a slider is too imprecise. Click a button to change the value by Increment, hold it to repeat and hold Shift to step by 10 times the increment. Click the number to type a value. The value is clamped to Min and Max. The callback and the flag receive a number.
+
+local Amount = Main:AddNumberInput({
+    Title = "Amount", Min = 0, Max = 500, Default = 25, Increment = 5, Suffix = " pcs",
+    Flag = "amount",
+    Callback = function(v) print(v) end,
+})
+Amount:Set(100)
+print(Amount:Get())
+CopyCopy
+Range slider
+One bar with two handles for a lower and an upper value. Drag a handle, click the bar to move the closest one and right click to reset. The callback gets both values and the flag stores a table with the low and the high value. Set takes a table, SetRange takes two numbers and Get returns both values.
+
+local Range = Main:AddRangeSlider({
+    Title = "Distance", Min = 0, Max = 500, Default = { 50, 300 }, Increment = 5, Suffix = " m",
+    Flag = "distance",
+    Callback = function(low, high) print(low, high) end,
+})
+Range:SetRange(100, 400)
+local low, high = Range:Get()
+CopyCopy
+Dropdown
+A single dropdown returns a string, a multi dropdown returns a list of the selected values. Refresh swaps the values and clears the selection.
+
+local Mode = Main:AddDropdown({
+    Title = "Mode", Values = { "Legit", "Rage", "Safe" }, Default = "Legit",
+    Callback = function(v) print(v) end,
+})
+
+Main:AddDropdown({
+    Title = "Targets", Values = { "Head", "Torso", "Arms", "Legs" },
+    Multi = true, Default = { "Head" },
+    Callback = function(list) print(table.concat(list, ", ")) end,
+})
+
+Mode:Refresh({ "A", "B", "C" })
+CopyCopy
+Multi select
+Every selected value is shown as a chip. Click the field to open the list, click a value to add or remove it and click the x on a chip to remove it. Limit caps how many values can be selected at once. The callback and the flag receive a list.
+
+local Parts = Main:AddMultiSelect({
+    Title = "Target parts", Values = { "Head", "Torso", "Arms", "Legs" }, Default = { "Head" },
+    Limit = 3, Placeholder = "Pick parts", Flag = "parts",
+    Callback = function(list) print(table.concat(list, ", ")) end,
+})
+Parts:Set({ "Head", "Legs" })
+Parts:Refresh({ "A", "B", "C" })
+CopyCopy
+Textbox and keybind
+Dropdowns open as a floating list over the window, so the elements below do not move. From 8 entries on a search field appears at the top, Enter picks the first match. Set Search = true or false to force it. The window search in the header has a clear button, opens with /, shows the tab and section as a breadcrumb, and results can be chosen with the arrow keys and Enter.
+
+The textbox callback fires when focus is lost. Set Finished = true to fire only on Enter, and Numeric = true to keep numbers only. A keybind has three modes: Press (callback gets the key), Toggle and Hold (callback gets a boolean). Click the key cap, which pulses while it waits, and press a key, Mouse 2 or Mouse 3 to rebind, Escape clears it. The default can be a KeyCode or Enum.UserInputType.MouseButton2. With MenuKey = true the keybind sets the key that shows and hides the window (keyboard keys only, Insert always keeps working). The same can be done in code with NextUI:SetMenuKey(key).
+
+Main:AddTextbox({ Title = "Amount", Numeric = true, Default = "10", Flag = "amount" })
+
+Main:AddKeybind({ Title = "Fly", Mode = "Toggle", Default = Enum.KeyCode.G,
+    Callback = function(on) print("Fly:", on) end })
+
+Main:AddKeybind({ Title = "Sprint", Mode = "Hold", Default = Enum.KeyCode.LeftShift,
+    Callback = function(held) print("Sprint:", held) end })
+CopyCopy
+Color picker
+Click the round preview to open a saturation and brightness square with a hue bar. Below it sit an alpha bar, a hex field and a Rainbow switch. Type a hex code such as #FF78AA and press Enter, or drag the alpha bar for transparency. With Rainbow on, the hue cycles by itself and the callback fires on every frame. Press the + button to save the current color as a favorite, click a saved color to use it and right click it to remove it. The callback gets the Color3 and the alpha (0 to 1). The flag stores the color, Flag_alpha stores the alpha and Flag_rainbow stores the rainbow state. Options: Default, DefaultAlpha, Rainbow, RainbowSpeed (default 0.25) and RainbowCallback(state). Methods: :Set(color), :Get(), :SetAlpha(a), :GetAlpha(), :SetRainbow(bool) and :GetRainbow().
+
+Main:AddColorPicker({
+    Title = "ESP color", Flag = "esp_color", Default = Color3.fromRGB(96, 205, 255), DefaultAlpha = 1, Rainbow = false,
+    Callback = function(c) print(c) end,
+})
+CopyCopy
+Progress bar
+A bar that animates to every new value. It is for output only, nothing can be dragged. Without Suffix it shows a percentage. Color overrides the accent color. Leave the Flag out so configs do not save it.
+
+local Loading = Main:AddProgress({ Title = "Farm progress", Min = 0, Max = 100, Default = 20 })
+Loading:Set(65)
+Main:AddProgress({ Title = "Health", Default = 80, Suffix = " hp", Color = Color3.fromRGB(96, 214, 140) })
+CopyCopy
+Image card
+A picture with a title and a description on a dark fade at the bottom. Image takes an asset id as a number or a string, or an image link (PNG or JPG, for example https://diser.me/nextui/banner.png). Links are downloaded fresh every time, saved under a new unique file name in NextUI/cache and shown with getcustomasset, so no Roblox upload is needed. As soon as the images are loaded, the NextUI/cache folder is emptied again. Roblox assets that are private or still in moderation only show the Roblox placeholder image, so a link is the safer choice. If an image cannot be loaded, the card simply shows no picture.Fit is Crop (default), Fit or Stretch. With a Callback the whole card becomes clickable.
+
+local Banner = Main:AddImage({
+    Image = "https://diser.me/nextui/nextui.png", Title = "Next Development", Description = "diser.me/nextui/",
+    Height = 140, Fit = "Crop", Badge = "NEW",
+    Callback = function() print("Banner clicked") end,
+})
+Banner:SetImage(123456789)
+Banner:Set("New title", "New description")
+CopyCopy
+Inner tabs
+AddTabs puts a tab bar inside a card. Pass the names right away or call AddTab later. Every page has the same Add methods as a section. The search bar finds elements on every page and opens the right one. Use AddTabs({ Tabs = { "A", "B" }, Default = "B" }) to start on another page.
+
+local Inner = Main:AddTabs({ "General", "Visuals" })
+Inner.Pages.General:AddToggle({ Title = "Enabled", Flag = "inner_on" })
+Inner.Pages.Visuals:AddColorPicker({ Title = "Color", Flag = "inner_color" })
+local Extra = Inner:AddTab("Extra")
+Extra:AddButton({ Title = "Hello", Callback = function() print("hi") end })
+Inner:Select("Visuals")
+print(Inner:Get())
+CopyCopy
+Text elements
+Main:AddTitle("Visuals")
+Main:AddLabel("Small helper line between elements.")
+Main:AddParagraph({ Title = "Tip", Content = "Paragraphs wrap and grow with their text." })
+Main:AddDivider()
+CopyCopy
+Badges
+Every element, section and tab can carry a small badge. Set Badge to a short text. It is shown in title case next to the title. NEW uses the accent color, BETA is amber, HOT is red and FIXED is green. For your own look pass a table with Text and Color.
+
+Main:AddToggle({ Title = "Auto farm", Badge = "NEW", Flag = "farm" })
+Main:AddButton({ Title = "Teleport", Badge = "BETA", Callback = function() end })
+Main:AddSection({ Title = "Combat", Icon = "crosshair", Badge = "HOT" })
+Window:AddTab({ Title = "Misc", Icon = "settings", Badge = "NEW" })
+Main:AddToggle({ Title = "Perk", Badge = { Text = "VIP", Color = Color3.fromRGB(255, 215, 0) } })
+CopyCopy
+Watermark
+NextUI:CreateWatermark(options) shows a small bar in the top right corner of the screen. The NextUI logo sits on the left, then the title and any number of items you add. It follows the active theme and stays visible when the window is hidden. Options are Title (false hides it), Icon (image link, rbxassetid number or Lucide name, false hides it), Position (TopRight, TopLeft, BottomRight or BottomLeft), Margin, Interval (seconds between updates), Visible and Items. Without Items the bar starts with FPS and Ping.
+
+Watermark:Add(name, value) adds an item. The value is a text or a function that returns the text, a function is called again on every update. Pass nil as name to show only the value. The returned item has :Set(v), :SetName(n), :SetVisible(v) and :Remove(). Ready made items are :AddFPS(), :AddPing(), :AddTime(), :AddPlayer() and :AddFlag(name, flag).
+
+local Watermark = NextUI:CreateWatermark({ Title = "NextUI", Position = "TopRight" })
+Watermark:AddPlayer()
+Watermark:AddTime()
+local Kills = Watermark:Add("Kills", 0)
+Kills:Set(12)
+Watermark:Add("Health", function()
+    local hum = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    return hum and math.floor(hum.Health) or 0
+end)
+Watermark:AddFlag("Aimbot", "aim_on")
+Watermark:SetVisible(false)
+CopyCopy
+Other methods are :SetTitle(text), :SetIcon(src), :SetPosition(corner), :Toggle() and :Destroy().
+
+Keybind list
+NextUI:CreateKeybindList(options) shows a small overlay with every keybind you set. It lists toggles with a key, hold keybinds, toggle keybinds and press keybinds. Each line shows the name, the key and the mode, and a dot lights up in the accent color while the bind is active. The list follows the theme, can be dragged and updates by itself when a player rebinds a key in the menu. Options are Key (default K, shows and hides the list), Position (TopLeft, TopRight, BottomLeft or BottomRight, default left side of the screen), OnlyActive (only list binds that are on), Margin and Visible. Binds without a key are not listed. The list can be switched with its key or with :Toggle().
+
+local List = NextUI:CreateKeybindList({ Key = Enum.KeyCode.K, OnlyActive = false })
+List:SetKey(Enum.KeyCode.J)
+List:SetVisible(false)
+List:Toggle()
+List:Destroy()
+CopyCopy
+Header buttons
+The palette button in the header opens the theme list with the Glass switch.
+
+The settings button opens a popup with the theme list, the Glass switch, the Glass Blur switch, a switch for the keybind list and a button that copies the Discord invite to the clipboard. The theme list and the switches stay in sync with SetTheme, SetGlass and SetGlassBlur.
+
+Dialog
+Window:Dialog(options) dims the window and shows a confirmation card. Each button closes the dialog and then runs its callback. Without buttons it shows a single OK button.
+
+Window:Dialog({
+    Title = "Delete config?",
+    Content = "This cannot be undone.",
+    Buttons = {
+        { Title = "Delete", Primary = true, Callback = function() print("deleted") end },
+        { Title = "Cancel" },
+    },
+})
+CopyCopy
+Extra windows
+NextUI:AddWindow(options) opens a small separate window. It shows text, but it also takes the same elements as a tab, so it can be a small panel with stats, live values and a few quick switches. It uses the current theme and recolors with SetTheme like the main window. Drag the header to move it, clicking a window brings it to the front. It works without a main window and Window:AddWindow(options) does the same. The call returns a handle.
+
+Size. Width and Height are the starting size and also the smallest size. Players can drag the corner at the bottom right to make the window bigger, up to the largest size. The largest size is MaxWidth and MaxHeight, by default a bit more than twice the start size. Set Resizable = false to remove the corner.
+
+Option	Type	Default	Description
+Title	string	"Window"	Text in the header, shown in title case.
+Content	string or table	""	The text. A table of strings becomes one line per entry. It can hold live values and color tags.
+Rows	table	nil	List of name and value pairs, for example { { "Health", "100" } }.
+Variables	table	nil	Own placeholders for the text. A value can be a function that runs on every update.
+Width	number	300	Start width and smallest width in pixels, at least 140.
+Height	number	180	Start height and smallest height in pixels, at least 90.
+Size	Vector2	nil	Shortcut for Width and Height together.
+MaxWidth	number	2.2 x Width	Largest width when the window is resized, at least 560 unless set.
+MaxHeight	number	2.6 x Height	Largest height when the window is resized, at least 460 unless set.
+MinSize / MaxSize	Vector2	nil	Shortcuts for the limits as a Vector2. MinWidth and MinHeight work too.
+Resizable	boolean	true	Shows the resize corner at the bottom right.
+Position	UDim2 or Vector2	centered	Start position. Without it every new window is placed a bit lower and to the right of the last one.
+Icon	string	nil	Lucide icon name shown in front of the title.
+TextSize	number	13	Size of the content text.
+RichText	boolean	false	Allows tags such as <b> in the content.
+Draggable	boolean	true	Lets the window be moved by its header.
+Closable	boolean	true	Shows the x button. It hides the window, or destroys it with DestroyOnClose = true.
+OnClose	function	nil	Runs when the x button is pressed and gets the handle.
+Visible	boolean	true	Set to false to create the window hidden.
+local Panel = NextUI:AddWindow({
+    Title = "Server Panel",
+    Icon = "info",
+    Width = 320,
+    Height = 300,
+    MaxWidth = 520,
+    MaxHeight = 520,
+    Content = {
+        "[green]Connected[/] as [b]{user}[/]",
+        "FPS {fps}, Ping {ping}, Players {players}/{maxplayers}",
+    },
+    Variables = {
+        status = "[green]Online[/]",
+    },
+    Rows = {
+        { "Health", "100" },
+        { "Kills", "0" },
+    },
+})
+
+Panel:AddButton({
+    Title = "Add Kill",
+    Callback = function()
+        Panel:SetRow("Kills", "[green]6[/]")
+    end,
+})
+
+Panel:AddToggle({
+    Title = "Show Status",
+    Style = "Switch",
+    Default = true,
+    Callback = function(v)
+        Panel:SetVariable("status", v and "[green]Online[/]" or "[red]Offline[/]")
+    end,
+})
+
+Panel:AddLabel("Status: {status}")
+
+local Controls = Panel:AddSection({ Title = "Controls", Icon = "settings", Collapsible = true })
+Controls:AddButton({ Title = "Reset", Callback = function() Panel:SetRow("Kills", "0") end })
+
+local Tabs = Panel:AddTabs({ "Stats", "Log" })
+Tabs.Pages.Stats:AddRow("Deaths", "0")
+Tabs.Pages.Log:AddLabel("[gray]{time}[/] Window opened")
+
+Panel:SetTitle("Server Status")
+Panel:SetContent("Everything is fine.")
+Panel:Append("Last check: just now")
+Panel:SetSize(360, 320)
+Panel:SetPosition(Vector2.new(40, 40))
+Panel:Hide()
+Panel:Show()
+Panel:Destroy()
+CopyCopy
+Elements. The handle takes every element of a tab, for example AddButton, AddToggle, AddSlider, AddDropdown, AddTextbox, AddProgress and AddDivider, with the same options. Elements are added below the text and the rows, in the order you call them.
+
+Sections. AddSection({ Title, Icon, Collapsible, Collapsed, OnCollapse }) adds a card with a title like in the main window. It takes the same elements as the window and also AddLabel, AddRow, AddTabs and another AddSection. With Collapsible = true an arrow folds the card. The section handle has Collapse, Expand, ToggleCollapsed, IsCollapsed, SetTitle, SetVisible and Destroy.
+
+Tabs. AddTabs({ "Stats", "Log" }) adds a tab bar with one page per name. Pick a page with Tabs.Pages.Stats and fill it with the same calls as the window: elements, AddLabel, AddRow and AddSection. Tabs:AddTab(name) adds one more page, Tabs:Select(name) switches and Tabs:Get() returns the current one.
+
+Live values. Write a placeholder in curly braces and the text updates by itself, a few times per second. You write the text once and it stays current. Placeholders work in Content, in rows and in labels.
+
+Placeholder	Shows
+{fps}	Current frames per second.
+{ping}	Ping to the server in ms.
+{players} / {maxplayers}	Players in the server and the server limit.
+{time} / {date}	Local time and date.
+{user} / {username}	Display name and user name of the local player.
+{placeid}	The place id of the game.
+{name}	Any name from Variables, or one set later with SetVariable(name, value). A function is called on every update.
+Colored text. Wrap a part of the text in a color tag and close it with [/]. The tags [b] and [i] make text bold or italic. Without RichText = true any other tag characters are shown as plain text.
+
+Tag	Description
+[red] [green] [blue] [yellow] [orange] [purple] [pink] [cyan] [white] [gray]	Fixed colors.
+[accent] [sub] [text]	Colors of the current theme.
+[#FF8800]	Any hex color.
+Handle method	Description
+SetTitle(text)	Changes the title.
+SetContent(text)	Replaces the text. A table of strings works too.
+Append(text)	Adds a new line at the end.
+GetContent()	Returns the current text.
+AddButton(o) / AddToggle(o) / AddSlider(o) and more	Adds the element below the text. Same options as in a tab.
+AddSection(o)	Adds a card with a title and optional fold arrow. Returns the section handle.
+AddTabs(names)	Adds a tab bar with pages. Returns a handle with Pages, AddTab, Select and Get.
+AddLabel(text)	Adds a small gray text line. Returns a handle with Set(text), Get() and SetVisible(state).
+AddRow(name, value)	Adds a name and value line. Returns a handle with Set, Get, SetName, SetVisible and Destroy.
+SetRow(name, value)	Changes the value of a row. It creates the row when it does not exist yet.
+GetRow(name) / RemoveRow(name)	Returns or removes a row by its name.
+SetVariable(name, value)	Sets a placeholder for {name} and updates the text.
+SetSize(width, height)	Changes the size inside the limits. A Vector2 works as well.
+GetSize()	Returns the current size as a Vector2.
+SetLimits(minSize, maxSize)	Changes the smallest and largest size with two Vector2 values.
+SetPosition(position)	Moves the window with a UDim2 or Vector2.
+Toggle(state)	Shows or hides it. Without an argument it switches. Show() and Hide() are shortcuts.
+Destroy()	Removes the window for good.
+Themes
+Twelve themes ship with NextUI. SetTheme recolors the whole UI live, even while it is open, and wipes the new theme in from left to right. The demo window at the top of this page switches through the themes by itself. Players can pick a theme the same way inside the real window.
+
+Rose
+Default
+Crimson
+Onyx
+Black with white accents
+Dark
+Darker
+Light
+Aqua
+Lagoon
+Deep blue with turquoise
+Amethyst
+Emerald
+Toxic
+Neon lime on dark green
+Noir
+Black with rose accents
+NextUI:SetTheme("Crimson")
+CopyCopy
+Glass. Glass is a switch, not a theme. It works on top of every theme above: the window, sidebar, header and cards turn see-through and keep the colors of the theme you picked. Players can flip it with the Glass row at the bottom of the theme list in the header. Only the outer corners of the menu are rounded, the inner corners between sidebar, header and footer stay square, and the cards inside keep their round corners.
+
+The blur only covers the area inside the menu, the game outside of it stays sharp. NextUI does this with a depth of field effect on a thin invisible glass part right in front of the camera, so it needs a graphics quality that supports depth of field. Without it you still get the see-through look, just without the blur. Dropdowns, dialogs, tooltips and search results stay almost solid so the text on them is easy to read.
+
+local Window = NextUI:CreateWindow({ Title = "My Hub", Theme = "Dark", Glass = true })
+
+NextUI:SetGlass(false)      -- back to solid
+NextUI:SetGlassBlur(false)  -- keep it see-through, but no blur
+NextUI.GlassBlurOffset = Vector2.new(0, 0) -- nudge the blur in pixels if it sits off
+CopyCopy
+Theme Builder
+Build your own theme. Pick the colors, check them in the live preview and copy the finished code into source.lua. Start from one of the 12 themes or roll a random one. Border is not picked by hand, NextUI mixes it from Card and Text when the script starts, so the preview does the same.
+
+Theme name
+MyTheme
+Start from
+
+Rose
+Random theme
+Reset
+Surfaces
+
+Window
+Main background
+
+Side
+Sidebar and footer
+
+Panel
+Header and page
+
+Card
+Cards
+Controls
+
+Element
+Buttons and boxes
+
+Hover
+Hover and selected
+
+Off
+Switch and bar tracks
+Accent
+
+Accent
+Highlight color
+
+OnAccent
+Text on the accent color
+Text
+
+Text
+Main text
+
+Sub
+Secondary text
+Automatic
+Border
+Automatic, mixed from Card and Text
+Surfaces
+
+Window
+Main background
+#1c1216
+
+Side
+Sidebar and footer
+#160e12
+
+Panel
+Header and page
+#20151a
+
+Card
+Cards
+#26191f
+Controls
+
+Element
+Buttons and boxes
+#322129
+
+Hover
+Hover and selected
+#402c36
+
+Off
+Switch and bar tracks
+#523a46
+Accent
+
+Accent
+Highlight color
+#ff78aa
+
+OnAccent
+Text on the accent color
+#ffffff
+Text
+
+Text
+Main text
+#fceef4
+
+Sub
+Secondary text
+#b08c9a
+Automatic
+Border
+Automatic, mixed from Card and Text
+#776a70
+Preview
+Hover or tap a color to see where it is used.
+Copy this line and paste it into NextUI:AddThemes({ ... }) in your script, for example in example.lua. Put local C = Color3.fromRGB above it. The theme then shows up in the Custom window next to the theme list.
+
+	MyTheme = { Window = C(28, 18, 22), Side = C(22, 14, 18), Panel = C(32, 21, 26), Card = C(38, 25, 31), Element = C(50, 33, 41), Hover = C(64, 44, 54), Border = C(119, 106, 112), Accent = C(255, 120, 170), Text = C(252, 238, 244), Sub = C(176, 140, 154), Off = C(82, 58, 70) },
+CopyCopy
+Switch to it with NextUI:SetTheme("MyTheme") or set Theme in CreateWindow.
+
+Notify
+NextUI loads NextNotify in the background when it starts. Every NextNotify option works here, including Type, Title, Content, Duration, Position, Theme, Buttons and handles with Update and Dismiss. SubContent is added as a second line.
+
+NextUI:Success("Saved", "Your settings were saved.")
+NextUI:Error("Failed", "Could not reach the server.")
+NextUI:Warning("Careful", "Connection looks unstable.")
+NextUI:Info("Info", "NextUI loaded.", 5)
+
+local handle = NextUI:Notify({
+    Type = "Info", Title = "Request", Content = "Accept?", SubContent = "Expires soon",
+    Duration = 8, Position = "Top Right",
+    Buttons = { { Text = "Yes", Primary = true }, { Text = "No" } },
+})
+handle.Update({ Type = "Success", Title = "Accepted" })
+CopyCopy
+Flags and config
+Give an element a Flag and its value is available in NextUI.Flags. The element itself is stored in NextUI.Options, so you can change it from anywhere. Configs save every flag as JSON in the NextUI folder of your executor workspace. Colors and keybinds are restored correctly, and loading fires each callback.
+
+if NextUI.Flags.farm then print("Auto farm is on") end
+NextUI.Options.farm:Set(true)
+
+NextUI:SaveConfig("default")
+NextUI:LoadConfig("default")
+NextUI:UpdateConfig("default")
+NextUI:CreateConfig("default")
+NextUI:ListConfigs()
+NextUI:DeleteConfig("default")
+
+Settings:AddConfigManager()
+NextUI.ConfigFolder = "MyHub"
+CopyCopy
+Methods
+Method	Description
+NextUI:CreateWindow(o)	Creates the window.
+NextUI:CreateKeybindList(options)	Creates the keybind list overlay and returns it. See Keybind list.
+NextUI:CreateWatermark(options)	Creates the watermark bar in the top right corner and returns it.
+Window:SetStars(state)	Turns the shooting stars behind the cards on or off.
+Window:GetStars()	Returns true while the shooting stars are on.
+Window:FocusSearch()	Puts the cursor into the search bar. Only exists when Search is on.
+Window:AddCategory(name)	Adds a group heading to the sidebar.
+Window:AddTab(name, icon)	Adds a tab. The first one opens automatically.
+Tab:AddSubTab(name, icon)	Adds a tab to the bar at the top of the page. See Top tabs.
+Tab:AddSection(options)	Adds a card and returns it. It has the same Add methods as a tab.
+Window:SelectTab(index)	Opens a tab by its position.
+Window:Toggle(state)	Shows or hides the window. Without an argument it switches.
+Window:Dialog(o)	Shows a confirmation dialog.
+NextUI:AddWindow(o)	Opens a separate window with text, rows, live values and elements, and returns a handle. Window:AddWindow(o) does the same.
+NextUI:GetIcon(name)	Returns the asset id of an icon name, or nil.
+NextUI:SetTheme(name, instant)	Switches the theme live. A glowing line in the new accent color wipes across the window from left to right. Everything left of the line already shows the new theme, everything right of it still shows the old one. Pass true as second argument or set NextUI.ThemeSweep = false to switch instantly. A dropdown with Flag = "theme" stays in sync with the header button.
+NextUI:SetGlass(bool)	Turns the Glass look on or off for the current theme, live. A toggle with Flag = "glass" stays in sync with the switch in the theme list.
+NextUI:GetGlass()	Returns true while Glass is on.
+NextUI:SetGlassBlur(bool)	Turns the blur inside the menu on or off while Glass is on. The transparency stays.
+NextUI:Notify(o)	Sends a NextNotify notification and returns its handle.
+NextUI:SaveConfig / LoadConfig	Writes or reads a config file. Flags that start with an underscore are skipped.
+NextUI:UniqueConfigName(base)	Returns base, or base (1), base (2) and so on when a config with that name already exists.
+NextUI:CreateConfig / UpdateConfig	Saves a new config (adds (1), (2) when the name is taken) or overwrites one.
+NextUI:ListConfigs / DeleteConfig / RefreshConfigs	Lists the saved config names, removes one, or reloads every config dropdown.
+NextUI:Destroy()	Removes the UI, all connections and all notifications.
+Icons
+These are all icons from the icon list (the Fluent icon set). NextUI caches the list in the workspace and only preloads the icons your UI uses. Use the name as the icon of a tab or section, for example "home". The full key "lucide-home" works too. Click a name to copy it. The previews are loaded from the Roblox thumbnails API.
+
+Search icons...
+818 icons
+
+accessibility
+activity
+air-vent
+airplay
+alarm-check
+alarm-clock
+alarm-clock-off
+alarm-minus
+alarm-plus
+album
+alert-circle
+alert-octagon
+alert-triangle
+align-center
+align-center-horizontal
+align-center-vertical
+align-end-horizontal
+align-end-vertical
+align-horizontal-distribute-center
+align-horizontal-distribute-end
+align-horizontal-distribute-start
+align-horizontal-justify-center
+align-horizontal-justify-end
+align-horizontal-justify-start
+align-horizontal-space-around
+align-horizontal-space-between
+align-justify
+align-left
+align-right
+align-start-horizontal
+align-start-vertical
+align-vertical-distribute-center
+align-vertical-distribute-end
+align-vertical-distribute-start
+align-vertical-justify-center
+align-vertical-justify-end
+align-vertical-justify-start
+align-vertical-space-around
+align-vertical-space-between
+anchor
+angry
+annoyed
+aperture
+apple
+archive
+archive-restore
+armchair
+arrow-big-down
+arrow-big-left
+arrow-big-right
+arrow-big-up
+arrow-down
+arrow-down-circle
+arrow-down-left
+arrow-down-right
+arrow-left
+arrow-left-circle
+arrow-left-right
+arrow-right
+arrow-right-circle
+arrow-up
+arrow-up-circle
+arrow-up-down
+arrow-up-left
+arrow-up-right
+asterisk
+at-sign
+award
+axe
+axis-3d
+baby
+backpack
+baggage-claim
+banana
+banknote
+bar-chart
+bar-chart-2
+bar-chart-3
+bar-chart-4
+bar-chart-horizontal
+barcode
+baseline
+bath
+battery
+battery-charging
+battery-full
+battery-low
+battery-medium
+beaker
+bed
+bed-double
+bed-single
+beer
+bell
+bell-minus
+bell-off
+bell-plus
+bell-ring
+bike
+binary
+bitcoin
+bluetooth
+bluetooth-connected
+bluetooth-off
+bluetooth-searching
+bold
+bomb
+bone
+book
+book-open
+bookmark
+bookmark-minus
+bookmark-plus
+bot
+box
+box-select
+boxes
+briefcase
+brush
+bug
+building
+building-2
+bus
+cake
+calculator
+calendar
+calendar-check
+calendar-check-2
+calendar-clock
+calendar-days
+calendar-heart
+calendar-minus
+calendar-off
+calendar-plus
+calendar-range
+calendar-search
+calendar-x
+calendar-x-2
+camera
+camera-off
+car
+carrot
+cast
+charge
+check
+check-circle
+check-circle-2
+check-square
+chef-hat
+cherry
+chevron-down
+chevron-first
+chevron-last
+chevron-left
+chevron-right
+chevron-up
+chevrons-down
+chevrons-down-up
+chevrons-left
+chevrons-left-right
+chevrons-right
+chevrons-right-left
+chevrons-up
+chevrons-up-down
+chrome
+circle
+circle-dot
+circle-ellipsis
+circle-slashed
+citrus
+clapperboard
+clipboard
+clipboard-check
+clipboard-copy
+clipboard-edit
+clipboard-list
+clipboard-signature
+clipboard-type
+clipboard-x
+clock
+clock-1
+clock-10
+clock-11
+clock-12
+clock-2
+clock-3
+clock-4
+clock-5
+clock-6
+clock-7
+clock-8
+clock-9
+cloud
+cloud-cog
+cloud-drizzle
+cloud-fog
+cloud-hail
+cloud-lightning
+cloud-moon
+cloud-moon-rain
+cloud-off
+cloud-rain
+cloud-rain-wind
+cloud-snow
+cloud-sun
+cloud-sun-rain
+cloudy
+clover
+code
+code-2
+codepen
+codesandbox
+coffee
+cog
+coins
+columns
+command
+compass
+component
+concierge-bell
+connection
+contact
+contrast
+cookie
+copy
+copyleft
+copyright
+corner-down-left
+corner-down-right
+corner-left-down
+corner-left-up
+corner-right-down
+corner-right-up
+corner-up-left
+corner-up-right
+cpu
+croissant
+crop
+cross
+crosshair
+crown
+cup-soda
+curly-braces
+currency
+database
+delete
+diamond
+dice-1
+dice-2
+dice-3
+dice-4
+dice-5
+dice-6
+dices
+diff
+disc
+divide
+divide-circle
+divide-square
+dollar-sign
+download
+download-cloud
+droplet
+droplets
+drumstick
+edit
+edit-2
+edit-3
+egg
+egg-fried
+electricity
+electricity-off
+equal
+equal-not
+eraser
+euro
+expand
+external-link
+eye
+eye-off
+factory
+fan
+fast-forward
+feather
+figma
+file
+file-archive
+file-audio
+file-audio-2
+file-axis-3d
+file-badge
+file-badge-2
+file-bar-chart
+file-bar-chart-2
+file-box
+file-check
+file-check-2
+file-clock
+file-code
+file-cog
+file-cog-2
+file-diff
+file-digit
+file-down
+file-edit
+file-heart
+file-image
+file-input
+file-json
+file-json-2
+file-key
+file-key-2
+file-line-chart
+file-lock
+file-lock-2
+file-minus
+file-minus-2
+file-output
+file-pie-chart
+file-plus
+file-plus-2
+file-question
+file-scan
+file-search
+file-search-2
+file-signature
+file-spreadsheet
+file-symlink
+file-terminal
+file-text
+file-type
+file-type-2
+file-up
+file-video
+file-video-2
+file-volume
+file-volume-2
+file-warning
+file-x
+file-x-2
+files
+film
+filter
+fingerprint
+flag
+flag-off
+flag-triangle-left
+flag-triangle-right
+flame
+flashlight
+flashlight-off
+flask-conical
+flask-round
+flip-horizontal
+flip-horizontal-2
+flip-vertical
+flip-vertical-2
+flower
+flower-2
+focus
+folder
+folder-archive
+folder-check
+folder-clock
+folder-closed
+folder-cog
+folder-cog-2
+folder-down
+folder-edit
+folder-heart
+folder-input
+folder-key
+folder-lock
+folder-minus
+folder-open
+folder-output
+folder-plus
+folder-search
+folder-search-2
+folder-symlink
+folder-tree
+folder-up
+folder-x
+folders
+form-input
+forward
+frame
+framer
+frown
+fuel
+function-square
+gamepad
+gamepad-2
+gauge
+gavel
+gem
+ghost
+gift
+gift-card
+git-branch
+git-branch-plus
+git-commit
+git-compare
+git-fork
+git-merge
+git-pull-request
+git-pull-request-closed
+git-pull-request-draft
+glass
+glass-2
+glass-water
+glasses
+globe
+globe-2
+grab
+graduation-cap
+grape
+grid
+grip-horizontal
+grip-vertical
+hammer
+hand
+hand-metal
+hard-drive
+hard-hat
+hash
+haze
+headphones
+heart
+heart-crack
+heart-handshake
+heart-off
+heart-pulse
+help-circle
+hexagon
+highlighter
+history
+home
+hourglass
+ice-cream
+image
+image-minus
+image-off
+image-plus
+import
+inbox
+indent
+indian-rupee
+infinity
+info
+inspect
+italic
+japanese-yen
+joystick
+key
+keyboard
+lamp
+lamp-ceiling
+lamp-desk
+lamp-floor
+lamp-wall-down
+lamp-wall-up
+landmark
+languages
+laptop
+laptop-2
+lasso
+lasso-select
+laugh
+layers
+layout
+layout-dashboard
+layout-grid
+layout-list
+layout-template
+leaf
+library
+life-buoy
+lightbulb
+lightbulb-off
+line-chart
+link
+link-2
+link-2-off
+list
+list-checks
+list-end
+list-minus
+list-music
+list-ordered
+list-plus
+list-start
+list-video
+list-x
+loader
+loader-2
+locate
+locate-fixed
+locate-off
+lock
+log-in
+log-out
+luggage
+magnet
+mail
+mail-check
+mail-minus
+mail-open
+mail-plus
+mail-question
+mail-search
+mail-warning
+mail-x
+mails
+map
+map-pin
+map-pin-off
+maximize
+maximize-2
+medal
+megaphone
+megaphone-off
+meh
+menu
+message-circle
+message-square
+mic
+mic-2
+mic-off
+microscope
+microwave
+milestone
+minimize
+minimize-2
+minus
+minus-circle
+minus-square
+monitor
+monitor-off
+monitor-speaker
+moon
+more-horizontal
+more-vertical
+mountain
+mountain-snow
+mouse
+mouse-pointer
+mouse-pointer-2
+mouse-pointer-click
+move
+move-3d
+move-diagonal
+move-diagonal-2
+move-horizontal
+move-vertical
+music
+music-2
+music-3
+music-4
+navigation
+navigation-2
+navigation-2-off
+navigation-off
+network
+newspaper
+octagon
+option
+outdent
+package
+package-2
+package-check
+package-minus
+package-open
+package-plus
+package-search
+package-x
+paint-bucket
+paintbrush
+paintbrush-2
+palette
+palmtree
+paperclip
+party-popper
+pause
+pause-circle
+pause-octagon
+pen-tool
+pencil
+percent
+person-standing
+phone
+phone-call
+phone-forwarded
+phone-incoming
+phone-missed
+phone-off
+phone-outgoing
+pie-chart
+piggy-bank
+pin
+pin-off
+pipette
+pizza
+plane
+play
+play-circle
+plus
+plus-circle
+plus-square
+podcast
+pointer
+pound-sterling
+power
+power-off
+printer
+puzzle
+quote
+radio
+radio-receiver
+rectangle-horizontal
+rectangle-vertical
+recycle
+redo
+redo-2
+refresh-ccw
+refresh-cw
+refrigerator
+regex
+repeat
+repeat-1
+reply
+reply-all
+rewind
+rocket
+rocking-chair
+rotate-3d
+rotate-ccw
+rotate-cw
+rss
+ruler
+russian-ruble
+sailboat
+save
+scale
+scale-3d
+scaling
+scan
+scan-face
+scan-line
+scissors
+screen-share
+screen-share-off
+scroll
+search
+send
+separator-horizontal
+separator-vertical
+server
+server-cog
+server-crash
+server-off
+settings
+settings-2
+share
+share-2
+sheet
+shield
+shield-alert
+shield-check
+shield-close
+shield-off
+shirt
+shopping-bag
+shopping-cart
+shovel
+shower-head
+shrink
+shrub
+shuffle
+sidebar
+sidebar-close
+sidebar-open
+sigma
+signal
+signal-high
+signal-low
+signal-medium
+signal-zero
+siren
+skip-back
+skip-forward
+skull
+slack
+slash
+slice
+sliders
+sliders-horizontal
+smartphone
+smartphone-charging
+smile
+smile-plus
+snowflake
+sofa
+sort-asc
+sort-desc
+speaker
+sprout
+square
+star
+star-half
+star-off
+stethoscope
+sticker
+sticky-note
+stop-circle
+stretch-horizontal
+stretch-vertical
+strikethrough
+subscript
+sun
+sun-dim
+sun-medium
+sun-moon
+sun-snow
+sunrise
+sunset
+superscript
+swiss-franc
+switch-camera
+sword
+swords
+syringe
+table
+table-2
+tablet
+tag
+tags
+target
+tent
+terminal
+terminal-square
+text-cursor
+text-cursor-input
+thermometer
+thermometer-snowflake
+thermometer-sun
+thumbs-down
+thumbs-up
+ticket
+timer
+timer-off
+timer-reset
+toggle-left
+toggle-right
+tornado
+toy-brick
+train
+trash
+trash-2
+tree-deciduous
+tree-pine
+trees
+trending-down
+trending-up
+triangle
+trophy
+truck
+tv
+tv-2
+type
+umbrella
+underline
+undo
+undo-2
+unlink
+unlink-2
+unlock
+upload
+upload-cloud
+usb
+user
+user-check
+user-cog
+user-minus
+user-plus
+user-x
+users
+utensils
+utensils-crossed
+venetian-mask
+verified
+vibrate
+vibrate-off
+video
+video-off
+view
+voicemail
+volume
+volume-1
+volume-2
+volume-x
+wallet
+wand
+wand-2
+watch
+waves
+webcam
+wifi
+wifi-off
+wind
+wrap-text
+wrench
+x
+x-circle
+x-octagon
+x-square
+zoom-in
+zoom-out
+Full example
+A showcase hub that shows every element once: buttons, toggles in both styles, sliders, range sliders, dropdowns, multi select, textboxes, keybinds in all three modes, color pickers, progress bars, sections, inner tabs, locked and loading states, dialogs, notifications, a theme dropdown with a Glass switch and a ready-made config manager. Nothing in it is a real script, the buttons only show a notification. The same script is also available as example.lua.
+
+example.lua
+local NextUI = loadstring(game:HttpGet("https://diser.me/nextui/source.lua"))()
+
+local F = NextUI.Flags
+
+local C = Color3.fromRGB
+
+NextUI:AddThemes({
+	Phoenix = { Window = C(17, 18, 22), Side = C(10, 11, 13), Panel = C(21, 22, 27), Card = C(25, 27, 33), Element = C(34, 37, 45), Hover = C(45, 48, 60), Border = C(102, 105, 114), Accent = C(241, 137, 101), Text = C(228, 232, 247), Sub = C(149, 155, 180), Off = C(58, 61, 70) },    
+	Nocturne = { Window = C(16, 24, 33), Side = C(12, 17, 24), Panel = C(20, 30, 42), Card = C(25, 37, 51), Element = C(33, 48, 66), Hover = C(42, 62, 86), Border = C(106, 115, 126), Accent = C(230, 88, 162), Text = C(237, 242, 248), Sub = C(136, 155, 178), Off = C(50, 70, 93) },    
+	Sun = { Window = C(245, 243, 245), Side = C(236, 232, 236), Panel = C(248, 247, 248), Card = C(252, 252, 252), Element = C(240, 236, 240), Hover = C(233, 228, 233), Border = C(176, 176, 176), Accent = C(214, 135, 0), Text = C(0, 0, 0), Sub = C(122, 104, 121), Off = C(206, 198, 206) },    
+	Gecko = { Window = C(25, 27, 28), Side = C(19, 21, 21), Panel = C(30, 32, 33), Card = C(36, 39, 40), Element = C(48, 52, 53), Hover = C(62, 67, 68), Border = C(115, 118, 119), Accent = C(203, 244, 85), Text = C(245, 246, 247), Sub = C(139, 170, 179), Off = C(70, 72, 73), OnAccent = C(24, 29, 12) },    
+	Midnight = { Window = C(13, 11, 15), Side = C(6, 5, 7), Panel = C(18, 15, 20), Card = C(25, 21, 29), Element = C(36, 30, 41), Hover = C(49, 41, 56), Border = C(108, 103, 112), Accent = C(156, 100, 232), Text = C(243, 238, 248), Sub = C(158, 140, 172), Off = C(61, 54, 68) },    
+	Gold = { Window = C(12, 12, 14), Side = C(8, 8, 10), Panel = C(15, 15, 18), Card = C(20, 20, 24), Element = C(28, 28, 33), Hover = C(47, 47, 47), Border = C(109, 109, 112), Accent = C(136, 110, 68), Text = C(255, 255, 255), Sub = C(130, 132, 144), Off = C(48, 48, 58) },
+    Doir = { Window = C(10, 8, 9), Side = C(5, 4, 5), Panel = C(8, 6, 7), Card = C(14, 10, 12), Element = C(23, 17, 20), Hover = C(36, 26, 31), Border = C(104, 97, 101), Accent = C(4, 0, 255), Text = C(250, 240, 245), Sub = C(150, 125, 136), Off = C(44, 32, 38) },
+})
+
+local function demo(title, text)
+    NextUI:Info(title, text or "Example only, nothing happens.", 2)
+end
+
+local Window = NextUI:CreateWindow({
+    Title = "NextUI",
+    SubTitle = "NextUI v1.3.5 ~ by Len",
+    Size = Vector2.new(880, 580),
+    TabWidth = 200,
+    Collapsible = true,
+    Theme = "Doir",
+    Glass = false,
+    ToggleKeys = { Enum.KeyCode.Insert, Enum.KeyCode.RightShift },
+})
+
+local Watermark = NextUI:CreateWatermark({ Title = "NextUI" })
+Watermark:AddPlayer()
+Watermark:AddFPS()
+Watermark:AddTime()
+
+local KeyList = NextUI:CreateKeybindList({ Key = Enum.KeyCode.K, Visible = true })
+
+Window:AddCategory("Overview")
+local Home = Window:AddTab("Home", "home")
+local News = Window:AddTab({ Title = "New", Icon = "star", Badge = "NEW" })
+
+Window:AddCategory("Elements")
+local Buttons = Window:AddTab("Buttons", "mouse-pointer-click")
+local Toggles = Window:AddTab("Toggles", "toggle-right")
+local Sliders = Window:AddTab("Sliders", "sliders-horizontal")
+local Selects = Window:AddTab("Dropdowns", "list")
+local Inputs = Window:AddTab("Inputs", "keyboard")
+
+Window:AddCategory("Layout")
+local Layout = Window:AddTab({ Title = "Layout", Icon = "layers", Badge = "HOT" })
+local TopTabs = Window:AddTab({ Title = "Top Tabs", Icon = "folder", Badge = "NEW", MainName = "Overview" })
+local Popups = Window:AddTab("Popups", "message-square")
+
+Window:AddCategory("Miscellaneous")
+local Settings = Window:AddTab("Settings", "settings")
+
+Home:AddImage({
+    Image = "https://diser.me/nextui/nextui.png",
+    Title = "Next Development",
+    Description = "Click to copy diser.me/nextui/",
+    Height = 120,
+    Badge = "NEW",
+    Callback = function()
+        if setclipboard then
+            setclipboard("https://diser.me/nextui/")
+            NextUI:Success("Copied", "diser.me/nextui/")
+        else
+            NextUI:Warning("Not Supported", "Your executor has no setclipboard.")
+        end
+    end,
+})
+
+Home:AddParagraph({
+    Title = "Welcome",
+    Content = "This is a showcase of every NextUI element. Nothing in here is a real script. Press INSERT or RIGHT SHIFT to hide and show the window. The settings button in the header holds themes, glass, glass blur, the keybind list and the Discord invite.",
+})
+
+local Info = Home:AddSection({ Title = "Labels and Progress", Icon = "activity" })
+Info:AddLabel("A simple label")
+local StatusLabel = Info:AddLabel("This label can change: Idle")
+Info:AddProgress({ Title = "Progress Bar", Default = 65 })
+Info:AddProgress({ Title = "Custom Range", Min = 0, Max = 20, Default = 12, Suffix = " players" })
+Info:AddProgress({ Title = "Custom Color", Default = 40, Color = Color3.fromRGB(96, 214, 140) })
+
+Info:AddButton({
+    Title = "Change the Label",
+    Description = "Labels, progress bars and more have a :Set method",
+    Callback = function()
+        StatusLabel:Set("This label can change: Updated at " .. os.date("%H:%M:%S"))
+    end,
+})
+
+local Notifications = Home:AddSection({ Title = "Notifications", Icon = "bell", Collapsible = true })
+
+Notifications:AddButton({
+    Title = "Info",
+    Callback = function() NextUI:Info("Info", "This is an info notification.") end,
+})
+Notifications:AddButton({
+    Title = "Success",
+    Description = "Sends a green notification",
+    Callback = function() NextUI:Success("Saved", "Your settings were saved.") end,
+})
+Notifications:AddButton({
+    Title = "Warning",
+    Callback = function() NextUI:Warning("Careful", "Your connection looks unstable.") end,
+})
+Notifications:AddButton({
+    Title = "Error",
+    Callback = function() NextUI:Error("Failed", "Could not reach the server.") end,
+})
+Notifications:AddButton({
+    Title = "Notification With Buttons",
+    Callback = function()
+        NextUI:Notify({
+            Type = "Info",
+            Title = "Friend Request",
+            Content = "Len wants to add you.",
+            Duration = 8,
+            Buttons = {
+                { Text = "Accept", Primary = true, Callback = function() NextUI:Success("Accepted", "You are now friends.") end },
+                { Text = "Decline" },
+            },
+        })
+    end,
+})
+
+local ExtraBox = News:AddSection({ Title = "Toggle Extras", Icon = "settings", Badge = "NEW" })
+
+ExtraBox:AddParagraph({
+    Title = "Color, Key And Options",
+    Content = "A toggle can carry a color swatch, a keybind and a gear button. The swatch opens a color picker, the gear opens a popup with any elements you like. Click next to the popup to close it.",
+})
+
+ExtraBox:AddToggle({
+    Title = "Boxes",
+    Description = "Color swatch and a gear with options",
+    Flag = "extra_boxes",
+    Options = {
+        { Type = "ColorPicker", Title = "Color", Flag = "extra_boxes_color", Default = Color3.fromRGB(255, 120, 170) },
+        { Type = "Toggle", Title = "Filled", Flag = "extra_boxes_fill", Style = "Switch" },
+        { Type = "Slider", Title = "Thickness", Flag = "extra_boxes_thick", Min = 1, Max = 5, Default = 1 },
+        { Type = "Dropdown", Title = "Style", Flag = "extra_boxes_style", Values = { "2D", "3D", "Corner" }, Default = "2D" },
+    },
+})
+
+ExtraBox:AddToggle({
+    Title = "Chams",
+    Description = "Keybind, color and options together",
+    Flag = "extra_chams",
+    Keybind = Enum.KeyCode.C,
+    KeyMode = "Toggle",
+    Options = function(menu)
+        menu:AddColorPicker({ Title = "Color", Flag = "extra_chams_color", Default = Color3.fromRGB(96, 205, 255), DefaultAlpha = 0.6 })
+        menu:AddSlider({ Title = "Transparency", Flag = "extra_chams_trans", Min = 0, Max = 100, Default = 40, Suffix = "%" })
+        menu:AddMultiSelect({
+            Title = "Targets", Flag = "extra_chams_targets",
+            Values = { "Players", "NPCs", "Items" }, Default = { "Players" },
+        })
+        menu:AddButton({ Title = "Reset Chams", Callback = function() demo("Chams", "Reset") end })
+    end,
+})
+
+ExtraBox:AddToggle({
+    Title = "Names",
+    Description = "Only a color picker in the gear",
+    Flag = "extra_names",
+    Style = "Switch",
+    Options = {
+        { Type = "ColorPicker", Title = "Color", Flag = "extra_names_color", Default = Color3.fromRGB(255, 255, 255) },
+    },
+})
+
+ExtraBox:AddToggle({
+    Title = "Tracers",
+    Description = "Only a gear",
+    Flag = "extra_tracers",
+    Style = "Switch",
+    Options = {
+        { Type = "Dropdown", Title = "Origin", Flag = "extra_tracers_origin", Values = { "Bottom", "Center", "Mouse" }, Default = "Bottom" },
+        { Type = "Slider", Title = "Width", Flag = "extra_tracers_width", Min = 1, Max = 5, Default = 1 },
+    },
+})
+
+local NumberBox = News:AddSection({ Title = "Number Input", Icon = "plus", Badge = "NEW" })
+
+NumberBox:AddParagraph({
+    Title = "Exact Values",
+    Content = "Click the minus and plus buttons, hold them to repeat or hold Shift for steps of ten. Click the number to type a value.",
+})
+
+NumberBox:AddNumberInput({
+    Title = "Amount",
+    Description = "Steps of 5, hold Shift for 50",
+    Flag = "news_amount",
+    Min = 0, Max = 500, Default = 25, Increment = 5, Suffix = " pcs",
+    Callback = function(v) StatusLabel:Set("Amount: " .. tostring(v)) end,
+})
+
+local ColorBox = News:AddSection({ Title = "Color Picker", Icon = "palette", Badge = "NEW" })
+
+ColorBox:AddParagraph({
+    Title = "Alpha, Hex and Rainbow",
+    Content = "Open the picker to find an alpha bar, a hex field, a rainbow switch and saved colors. Press the plus button to save a color and right click a saved color to remove it.",
+})
+
+ColorBox:AddColorPicker({
+    Title = "ESP Color",
+    Description = "Turn on Rainbow inside the picker",
+    Flag = "news_color",
+    Default = Color3.fromRGB(255, 120, 170),
+    DefaultAlpha = 1,
+    Rainbow = false,
+    Callback = function(c, a)
+        StatusLabel:Set(("Color: %d, %d, %d  Alpha: %.2f"):format(c.R * 255, c.G * 255, c.B * 255, a))
+    end,
+})
+
+local KeyBox = News:AddSection({ Title = "Keybind List", Icon = "keyboard", Badge = "NEW" })
+
+KeyBox:AddParagraph({
+    Title = "Active Keybinds",
+    Content = "The overlay on the left of the screen lists every keybind with its key and mode. A dot lights up while a bind is on. Press K to show or hide it and drag it to move it.",
+})
+
+KeyBox:AddToggle({
+    Title = "Fly",
+    Description = "Toggle mode, press X",
+    Flag = "news_fly",
+    Keybind = Enum.KeyCode.X,
+    KeyMode = "Toggle",
+})
+KeyBox:AddToggle({
+    Title = "Sprint",
+    Description = "Hold mode, hold LeftShift",
+    Flag = "news_sprint",
+    Keybind = Enum.KeyCode.LeftShift,
+    KeyMode = "Hold",
+})
+KeyBox:AddKeybind({
+    Title = "Teleport",
+    Description = "Press mode",
+    Flag = "news_tp",
+    Default = Enum.KeyCode.V,
+    Mode = "Press",
+    Callback = function() demo("Teleport", "Key pressed") end,
+})
+
+KeyBox:AddToggle({
+    Title = "Only Show Active",
+    Style = "Switch",
+    Callback = function(v)
+        KeyList:Destroy()
+        KeyList = NextUI:CreateKeybindList({ Key = Enum.KeyCode.K, OnlyActive = v })
+    end,
+})
+
+
+local GlassBox = News:AddSection({ Title = "Glass", Icon = "layers", Badge = "NEW" })
+
+GlassBox:AddParagraph({
+    Title = "Frosted Glass",
+    Content = "Glass is a switch, not a theme. It works on top of every theme: the window turns see-through and only the area inside the menu is blurred. Switch it below or in the settings popup in the header.",
+})
+
+GlassBox:AddButton({
+    Title = "Glass On",
+    Callback = function() NextUI:SetGlass(true) end,
+})
+GlassBox:AddButton({
+    Title = "Glass Off",
+    Callback = function() NextUI:SetGlass(false) end,
+})
+
+local HoldBox = News:AddSection({ Title = "Hold to Confirm", Icon = "fingerprint", Badge = "NEW" })
+
+HoldBox:AddParagraph({
+    Title = "Press and Hold",
+    Content = "Add Hold = true to any button. A bar fills while you keep the button pressed and the callback only runs once the bar is full. Let go early and nothing happens.",
+})
+
+HoldBox:AddButton({
+    Title = "Hold to Reset Stats",
+    Description = "Hold for about one second",
+    Hold = true,
+    Callback = function() NextUI:Success("Confirmed", "Your stats were reset.") end,
+})
+
+HoldBox:AddButton({
+    Title = "Hold to Delete Everything",
+    Description = "A longer hold for dangerous actions",
+    Hold = 2.5,
+    Callback = function() NextUI:Warning("Deleted", "Everything is gone. Just kidding.") end,
+})
+
+local FadeBox = News:AddSection({ Title = "Theme Fade", Icon = "palette", Badge = "NEW" })
+
+FadeBox:AddParagraph({
+    Title = "Left To Right",
+    Content = "Switching a theme wipes across the window: left of the glowing line is already the new theme, right of it is still the old one. Try it below or in the Appearance section.",
+})
+
+FadeBox:AddButton({
+    Title = "Next Theme",
+    Description = "Jumps to the next theme in the list",
+    Callback = function()
+        local order = NextUI.ThemeOrder
+        local at = table.find(order, NextUI.ThemeName) or 0
+        NextUI:SetTheme(order[at % #order + 1])
+    end,
+})
+
+FadeBox:AddToggle({
+    Title = "Theme Fade",
+    Description = "Turn the left to right wipe off for instant switches",
+    Flag = "themefade",
+    Style = "Switch",
+    Default = true,
+    Callback = function(v) NextUI.ThemeSweep = v end,
+})
+
+local MultiBox = News:AddSection({ Title = "Multi Select", Icon = "list-checks", Badge = "NEW" })
+
+MultiBox:AddMultiSelect({
+    Title = "Notification Types",
+    Description = "Pick the types to send",
+    Values = { "Info", "Success", "Warning", "Error" },
+    Default = { "Info", "Success" },
+    Placeholder = "Pick types",
+    Flag = "notify_types",
+})
+
+MultiBox:AddButton({
+    Title = "Send Selected",
+    Callback = function()
+        local picked = NextUI.Options.notify_types:Get()
+        if #picked == 0 then
+            NextUI:Warning("Nothing Selected", "Pick at least one type.")
+            return
+        end
+        for _, kind in ipairs(picked) do
+            NextUI[kind](NextUI, kind, "Sent from the multi select.")
+            task.wait(0.4)
+        end
+    end,
+})
+
+local ProgressBox = News:AddSection({ Title = "Animated Progress", Icon = "loader", Badge = "NEW" })
+
+local Download = ProgressBox:AddProgress({ Title = "Fake Download", Default = 0 })
+
+local RunButton
+RunButton = ProgressBox:AddButton({
+    Title = "Run Progress",
+    Description = "The button shows a spinner while it runs",
+    Callback = function()
+        RunButton:SetLoading(true)
+        task.spawn(function()
+            for i = 0, 100, 5 do
+                Download:Set(i)
+                task.wait(0.08)
+            end
+            RunButton:SetLoading(false)
+            NextUI:Success("Done", "Progress finished.")
+        end)
+    end,
+})
+
+local StateBox = News:AddSection({ Title = "Locked and Loading", Icon = "lock", Badge = "NEW" })
+
+local Premium = StateBox:AddToggle({
+    Title = "Locked Toggle", Description = "Locked until you unlock it below",
+    Flag = "premium", Locked = true, LockedReason = "Premium only",
+})
+local Strength = StateBox:AddSlider({
+    Title = "Locked Slider", Flag = "premium_strength", Min = 0, Max = 100, Default = 50, Locked = true,
+    LockedReason = "Premium only",
+})
+StateBox:AddToggle({
+    Title = "Unlock Them", Style = "Switch",
+    Callback = function(state)
+        Premium:SetLocked(not state)
+        Strength:SetLocked(not state)
+    end,
+})
+
+StateBox:AddButton({
+    Title = "Slow Callback",
+    Description = "A callback that waits shows the spinner by itself",
+    Callback = function()
+        task.wait(2)
+        NextUI:Success("Done", "Data loaded.")
+    end,
+})
+
+local Manual
+Manual = StateBox:AddButton({
+    Title = "Manual Loading",
+    Description = "Uses :SetLoading for work that runs in the background",
+    Callback = function()
+        Manual:SetLoading(true)
+        task.delay(2, function() Manual:SetLoading(false) end)
+    end,
+})
+
+StateBox:AddButton({
+    Title = "Failing Callback",
+    Description = "An error in the callback flashes the button red",
+    Callback = function() error("Something went wrong") end,
+})
+
+local BasicButtons = Buttons:AddSection({ Title = "Buttons", Icon = "mouse-pointer-click" })
+
+BasicButtons:AddButton({
+    Title = "Simple Button",
+    Callback = function() demo("Simple Button", "You clicked the simple button.") end,
+})
+BasicButtons:AddButton({
+    Title = "Button With Description",
+    Description = "A second line of text under the title",
+    Callback = function() demo("Button With Description") end,
+})
+BasicButtons:AddButton({
+    Title = "Button With Badge",
+    Badge = "NEW",
+    Callback = function() demo("Button With Badge") end,
+})
+BasicButtons:AddButton({
+    Title = "Button With Beta Badge",
+    Description = "Badges can be any short text",
+    Badge = "BETA",
+    Callback = function() demo("Button With Beta Badge") end,
+})
+
+local HoldButtons = Buttons:AddSection({ Title = "Hold Buttons", Icon = "fingerprint" })
+
+HoldButtons:AddButton({
+    Title = "Quick Hold",
+    Description = "Hold = true uses the default of 1.2 seconds",
+    Hold = true,
+    Callback = function() demo("Quick Hold", "The hold was completed.") end,
+})
+HoldButtons:AddButton({
+    Title = "Slow Hold",
+    Description = "HoldTime sets the seconds you need to hold",
+    HoldTime = 3,
+    Callback = function() demo("Slow Hold", "You held for three seconds.") end,
+})
+
+local LockedButtons = Buttons:AddSection({ Title = "Button States", Icon = "lock" })
+
+LockedButtons:AddButton({
+    Title = "Locked Button",
+    Description = "Hover it to see the reason",
+    Locked = true,
+    LockedReason = "Not available in the example",
+    Callback = function() end,
+})
+
+local Toggler
+Toggler = LockedButtons:AddButton({
+    Title = "Click To Load",
+    Description = "Shows a spinner for two seconds",
+    Callback = function()
+        Toggler:SetLoading(true)
+        task.delay(2, function() Toggler:SetLoading(false) end)
+    end,
+})
+
+local CheckToggles = Toggles:AddSection({ Title = "Checkbox Style", Icon = "check-square" })
+
+CheckToggles:AddToggle({
+    Title = "Checkbox",
+    Flag = "demo_check",
+    Callback = function(state) demo("Checkbox", "Value: " .. tostring(state)) end,
+})
+CheckToggles:AddToggle({
+    Title = "Checkbox With Description",
+    Description = "A second line of text under the title",
+    Flag = "demo_check_desc",
+    Default = true,
+})
+CheckToggles:AddToggle({
+    Title = "Checkbox With Badge",
+    Flag = "demo_check_badge",
+    Badge = "BETA",
+})
+
+local SwitchToggles = Toggles:AddSection({ Title = "Switch Style", Icon = "toggle-right" })
+
+SwitchToggles:AddToggle({
+    Title = "Switch",
+    Style = "Switch",
+    Flag = "demo_switch",
+    Callback = function(state) demo("Switch", "Value: " .. tostring(state)) end,
+})
+SwitchToggles:AddToggle({
+    Title = "Switch With Description",
+    Description = "Switches look like this",
+    Style = "Switch",
+    Flag = "demo_switch_desc",
+    Default = true,
+})
+
+local KeyToggles = Toggles:AddSection({ Title = "Toggles With Keys", Icon = "keyboard" })
+
+KeyToggles:AddToggle({
+    Title = "Bindable Toggle",
+    Description = "Click the brackets to set a key",
+    Flag = "demo_bind",
+    Bind = true,
+})
+KeyToggles:AddToggle({
+    Title = "Toggle With Default Key",
+    Description = "Press N to switch it",
+    Flag = "demo_key_toggle",
+    Keybind = Enum.KeyCode.N,
+    Callback = function(state) demo("Toggle With Default Key", "Value: " .. tostring(state)) end,
+})
+KeyToggles:AddToggle({
+    Title = "Hold Key",
+    Description = "Only on while Q is held",
+    Flag = "demo_key_hold",
+    Keybind = Enum.KeyCode.Q,
+    KeyMode = "Hold",
+    Callback = function(state) demo("Hold Key", state and "Held" or "Released") end,
+})
+
+local BasicSliders = Sliders:AddSection({ Title = "Sliders", Icon = "sliders-horizontal" })
+
+BasicSliders:AddSlider({
+    Title = "Basic Slider",
+    Flag = "demo_slider",
+    Min = 0, Max = 100, Default = 50,
+})
+BasicSliders:AddSlider({
+    Title = "Slider With Suffix",
+    Flag = "demo_slider_suffix",
+    Min = 40, Max = 120, Default = 70, Suffix = " deg",
+})
+BasicSliders:AddSlider({
+    Title = "Slider With Steps",
+    Description = "Moves in steps of 0.5",
+    Flag = "demo_slider_step",
+    Min = 0, Max = 24, Default = 14, Increment = 0.5, Suffix = " h",
+})
+BasicSliders:AddSlider({
+    Title = "Short Slider Bar",
+    Flag = "demo_slider_short",
+    Min = 10, Max = 200, Default = 60, BarWidth = 120,
+})
+BasicSliders:AddSlider({
+    Title = "Slider With Callback",
+    Flag = "demo_slider_cb",
+    Min = 0, Max = 10, Default = 5,
+    Callback = function(v) StatusLabel:Set("Slider value: " .. tostring(v)) end,
+})
+
+local SwitchSliders = Sliders:AddSection({ Title = "Sliders With Switch", Icon = "toggle-right" })
+
+SwitchSliders:AddSlider({
+    Title = "Switchable Slider",
+    Description = "The value only counts while the switch is on",
+    Flag = "demo_slider_sw",
+    Min = 16, Max = 120, Default = 16,
+    Toggle = true, ToggleFlag = "demo_slider_sw_on",
+    ToggleCallback = function(state) demo("Switchable Slider", "Switch: " .. tostring(state)) end,
+})
+SwitchSliders:AddSlider({
+    Title = "Another Switchable Slider",
+    Flag = "demo_slider_sw2",
+    Min = 0, Max = 400, Default = 196,
+    Toggle = true, ToggleFlag = "demo_slider_sw2_on",
+})
+
+local RangeSliders = Sliders:AddSection({ Title = "Range Slider", Icon = "move-horizontal", Badge = "NEW" })
+
+RangeSliders:AddRangeSlider({
+    Title = "Range Slider",
+    Description = "Two handles, one for the start and one for the end",
+    Flag = "demo_range",
+    Min = 0, Max = 2000, Default = { 0, 1000 }, Increment = 10,
+})
+
+RangeSliders:AddButton({
+    Title = "Show Range Values",
+    Callback = function()
+        local r = F.demo_range
+        demo("Range", r[1] .. " to " .. r[2])
+    end,
+})
+
+local NumberInputs = Sliders:AddSection({ Title = "Number Inputs", Icon = "plus", Badge = "NEW" })
+
+NumberInputs:AddNumberInput({
+    Title = "Basic Number Input",
+    Flag = "demo_number_input",
+    Min = 0, Max = 100, Default = 10,
+})
+NumberInputs:AddNumberInput({
+    Title = "Number Input With Steps",
+    Description = "Moves in steps of 0.5",
+    Flag = "demo_number_input_step",
+    Min = 0, Max = 10, Default = 2.5, Increment = 0.5, Suffix = " s",
+})
+NumberInputs:AddNumberInput({
+    Title = "Number Input With Callback",
+    Flag = "demo_number_input_cb",
+    Min = 1, Max = 999, Default = 50, Increment = 1,
+    Callback = function(v) demo("Number Input", "Value: " .. tostring(v)) end,
+})
+
+local Drops = Selects:AddSection({ Title = "Dropdowns", Icon = "list" })
+
+Drops:AddDropdown({
+    Title = "Basic Dropdown",
+    Flag = "demo_drop",
+    Values = { "Option One", "Option Two", "Option Three" },
+    Default = "Option One",
+    Callback = function(v) demo("Dropdown", "Picked " .. tostring(v)) end,
+})
+Drops:AddDropdown({
+    Title = "Dropdown With Search",
+    Description = "Search shows up from 8 entries",
+    Flag = "demo_drop_search",
+    Default = "Frankfurt",
+    Values = { "Frankfurt", "Amsterdam", "London", "Paris", "Madrid", "Warsaw", "Stockholm", "New York", "Dallas", "Tokyo", "Singapore", "Sydney" },
+})
+
+local DropList = { "Apple", "Banana", "Cherry" }
+local RefreshDrop = Drops:AddDropdown({
+    Title = "Dropdown You Can Refresh",
+    Flag = "demo_drop_refresh",
+    Values = DropList,
+})
+Drops:AddButton({
+    Title = "Add An Entry",
+    Description = "Calls :Refresh with a longer list",
+    Callback = function()
+        table.insert(DropList, "Entry " .. (#DropList + 1))
+        RefreshDrop:Refresh(DropList)
+    end,
+})
+
+local Multi = Selects:AddSection({ Title = "Multi Select", Icon = "list-checks" })
+
+Multi:AddMultiSelect({
+    Title = "Basic Multi Select",
+    Flag = "demo_multi",
+    Values = { "Red", "Green", "Blue", "Yellow", "Purple" },
+    Default = { "Red", "Blue" },
+    Placeholder = "Pick colors",
+})
+Multi:AddButton({
+    Title = "Show Picked Values",
+    Callback = function()
+        local picked = NextUI.Options.demo_multi:Get()
+        demo("Multi Select", #picked > 0 and table.concat(picked, ", ") or "Nothing picked")
+    end,
+})
+
+local Text = Inputs:AddSection({ Title = "Text", Icon = "type" })
+
+Text:AddTextbox({
+    Title = "Textbox",
+    Description = "Press Enter to confirm",
+    Flag = "demo_text",
+    Placeholder = "Type something",
+    Callback = function(text, enter)
+        if enter and text ~= "" then demo("Textbox", "You typed: " .. text) end
+    end,
+})
+Text:AddTextbox({
+    Title = "Numeric Textbox",
+    Description = "Only accepts numbers",
+    Flag = "demo_number",
+    Numeric = true,
+    Default = "60",
+    Callback = function(text) demo("Numeric Textbox", "Value: " .. text) end,
+})
+
+local Keys = Inputs:AddSection({ Title = "Keybinds", Icon = "keyboard" })
+
+Keys:AddLabel("Click a key to rebind it. Escape clears it.")
+Keys:AddKeybind({
+    Title = "Press Mode",
+    Description = "Runs once for every press",
+    Flag = "demo_key_press",
+    Default = Enum.KeyCode.T,
+    Callback = function() demo("Press Mode", "Key pressed") end,
+})
+Keys:AddKeybind({
+    Title = "Toggle Mode",
+    Description = "On with the first press, off with the next",
+    Flag = "demo_key_toggle_mode",
+    Mode = "Toggle",
+    Default = Enum.KeyCode.B,
+    Callback = function(state) demo("Toggle Mode", state and "On" or "Off") end,
+})
+Keys:AddKeybind({
+    Title = "Hold Mode",
+    Description = "Active only while the key is held",
+    Flag = "demo_key_hold_mode",
+    Mode = "Hold",
+    Default = Enum.KeyCode.Z,
+    Callback = function(held) demo("Hold Mode", held and "Held" or "Released") end,
+})
+
+local Colors = Inputs:AddSection({ Title = "Colors", Icon = "palette" })
+
+Colors:AddColorPicker({
+    Title = "Color Picker",
+    Flag = "demo_color",
+    Default = Color3.fromRGB(255, 120, 170),
+    Callback = function(c) StatusLabel:Set(("Picked color: %d, %d, %d"):format(c.R * 255, c.G * 255, c.B * 255)) end,
+})
+Colors:AddColorPicker({
+    Title = "Another Color Picker",
+    Description = "Every picker has its own flag",
+    Flag = "demo_color2",
+    Default = Color3.fromRGB(96, 205, 255),
+})
+Colors:AddColorPicker({
+    Title = "Rainbow Color Picker",
+    Description = "Turn on Rainbow inside the picker",
+    Flag = "demo_color_rainbow",
+    Default = Color3.fromRGB(255, 80, 80),
+    Rainbow = false,
+    RainbowSpeed = 0.3,
+})
+Colors:AddColorPicker({
+    Title = "Color With Alpha",
+    Description = "Use the alpha bar for transparency",
+    Flag = "demo_color_alpha",
+    Default = Color3.fromRGB(96, 214, 140),
+    DefaultAlpha = 0.6,
+    Callback = function(c, a) StatusLabel:Set(("Alpha: %.2f"):format(a)) end,
+})
+
+local Plain = Layout:AddSection({ Title = "Section", Icon = "box" })
+Plain:AddTitle("Title")
+Plain:AddLabel("A label under a title.")
+Plain:AddDivider()
+Plain:AddParagraph({
+    Title = "Paragraph",
+    Content = "A paragraph is a title with a longer text under it. It wraps by itself when the text gets long.",
+})
+
+local Fold = Layout:AddSection({ Title = "Collapsible Section", Icon = "chevrons-down", Collapsible = true })
+Fold:AddLabel("Click the header to fold this section.")
+Fold:AddToggle({ Title = "Toggle In A Section", Flag = "demo_fold_toggle", Style = "Switch" })
+
+local Switchable = Layout:AddSection({
+    Title = "Section With Switch", Icon = "power", Toggle = true, Flag = "demo_section_switch", Default = false,
+})
+Switchable:AddToggle({ Title = "First Option", Flag = "demo_section_a", Default = true })
+Switchable:AddToggle({ Title = "Second Option", Flag = "demo_section_b" })
+
+local Tagged = Layout:AddSection({ Title = "Section With Badge", Icon = "tag", Badge = "NEW" })
+Tagged:AddLabel("Sections can carry a badge too.")
+
+local TabBox = Layout:AddSection({ Title = "Inner Tabs", Icon = "layers", Side = "Full", Badge = "NEW" })
+
+local Inner = TabBox:AddTabs({ "First", "Second", "Third" })
+
+Inner.Pages.First:AddToggle({ Title = "Toggle On The First Page", Flag = "inner_toggle", Badge = "BETA" })
+Inner.Pages.First:AddSlider({ Title = "Slider On The First Page", Flag = "inner_slider", Min = 0, Max = 500, Default = 120, Suffix = " ms" })
+Inner.Pages.Second:AddColorPicker({ Title = "Color On The Second Page", Flag = "inner_color", Default = Color3.fromRGB(255, 120, 170) })
+Inner.Pages.Second:AddToggle({ Title = "Switch On The Second Page", Flag = "inner_switch", Style = "Switch" })
+Inner.Pages.Third:AddButton({
+    Title = "Back To The First Page",
+    Callback = function() Inner:Select("First") end,
+})
+
+local Dialogs = Popups:AddSection({ Title = "Dialogs", Icon = "message-square" })
+
+Dialogs:AddButton({
+    Title = "Confirm Dialog",
+    Description = "A dialog with two buttons",
+    Callback = function()
+        Window:Dialog({
+            Title = "Are You Sure?",
+            Content = "This is only an example dialog, nothing will be changed.",
+            Buttons = {
+                { Title = "Confirm", Primary = true, Callback = function() NextUI:Success("Confirmed", "You pressed confirm.") end },
+                { Title = "Cancel" },
+            },
+        })
+    end,
+})
+
+Dialogs:AddButton({
+    Title = "Dialog With Three Buttons",
+    Callback = function()
+        Window:Dialog({
+            Title = "Pick One",
+            Content = "Dialogs can hold more than two buttons.",
+            Buttons = {
+                { Title = "First", Primary = true, Callback = function() demo("Dialog", "First") end },
+                { Title = "Second", Callback = function() demo("Dialog", "Second") end },
+                { Title = "Close" },
+            },
+        })
+    end,
+})
+
+Dialogs:AddButton({
+    Title = "Open Info Window",
+    Description = "A separate text window with its own size",
+    Callback = function()
+        NextUI:AddWindow({
+            Title = "Info",
+            Icon = "info",
+            Width = 320,
+            Height = 190,
+            Content = {
+                "This window shows only text.",
+                "Drag the header to move it.",
+                "It follows the current theme.",
+            },
+            DestroyOnClose = true,
+        })
+    end,
+})
+
+local Notes = Popups:AddSection({ Title = "Notifications", Icon = "bell" })
+
+Notes:AddButton({
+    Title = "All Four Types",
+    Callback = function()
+        NextUI:Info("Info", "First one.")
+        task.wait(0.4)
+        NextUI:Success("Success", "Second one.")
+        task.wait(0.4)
+        NextUI:Warning("Warning", "Third one.")
+        task.wait(0.4)
+        NextUI:Error("Error", "Fourth one.")
+    end,
+})
+
+local Look = Settings:AddSection({ Title = "Appearance", Icon = "palette" })
+
+Look:AddDropdown({
+    Title = "Theme",
+    Flag = "theme",
+    Values = NextUI.ThemeOrder,
+    Default = "Doir",
+    Callback = function(name) NextUI:SetTheme(name) end,
+})
+
+Look:AddToggle({
+    Title = "Glass",
+    Description = "See-through window on top of any theme",
+    Flag = "glass",
+    Style = "Switch",
+    Default = true,
+    Callback = function(v) NextUI:SetGlass(v) end,
+})
+
+Look:AddToggle({
+    Title = "Glass Blur",
+    Description = "Blurs the area inside the menu while Glass is on",
+    Flag = "glass_blur",
+    Style = "Switch",
+    Default = true,
+    Callback = function(v) NextUI:SetGlassBlur(v) end,
+})
+
+Look:AddToggle({
+    Title = "Watermark",
+    Description = "Shows the watermark in the top right corner",
+    Flag = "watermark",
+    Default = true,
+    Callback = function(v) Watermark:SetVisible(v) end,
+})
+
+Look:AddToggle({
+    Title = "Keybind List",
+    Description = "Shows the list of your keybinds on the screen",
+    Flag = "keybind_list",
+    Default = true,
+    Callback = function(v) KeyList:SetVisible(v) end,
+})
+
+Look:AddToggle({
+    Title = "Shooting Stars",
+    Description = "Animated shooting stars behind the menu",
+    Flag = "stars",
+    Default = true,
+    Callback = function(v) Window:SetStars(v) end,
+})
+
+Look:AddKeybind({
+    Title = "Menu Key",
+    Description = "Key that shows and hides the window",
+    Flag = "menu_key",
+    Default = Enum.KeyCode.RightShift,
+    MenuKey = true,
+})
+
+local Configs = Settings:AddSection({ Title = "Configs", Icon = "folder" })
+
+Configs:AddConfigManager()
+
+local Danger = Settings:AddSection({ Title = "Danger Zone", Icon = "alert-triangle" })
+
+Danger:AddButton({
+    Title = "Unload NextUI",
+    Description = "Removes the window again",
+    Callback = function()
+        Window:Dialog({
+            Title = "Unload?",
+            Content = "The window closes. Run the script again to bring it back.",
+            Buttons = {
+                { Title = "Unload", Primary = true, Callback = function() NextUI:Destroy() end },
+                { Title = "Stay" },
+            },
+        })
+    end,
+})
+
+local TopVisuals = TopTabs:AddSubTab("Visuals", "eye")
+local TopMisc = TopTabs:AddSubTab({ Title = "Misc", Icon = "settings", Badge = "NEW" })
+
+TopTabs:AddParagraph({
+    Title = "Top Tabs",
+    Content = "This page is the main tab of the sidebar entry. The bar at the top holds more tabs of the same entry. A sidebar tab without sub tabs has no bar and looks like before.",
+})
+
+local TopMain = TopTabs:AddSection({ Title = "Main Tab", Icon = "home" })
+TopMain:AddButton({
+    Title = "Open The Visuals Tab",
+    Description = "Sub tabs can be opened from code with :Select()",
+    Callback = function() TopVisuals:Select() end,
+})
+
+local TopEsp = TopVisuals:AddSection({ Title = "ESP", Icon = "eye", Toggle = true, Flag = "top_esp", Default = true })
+TopEsp:AddToggle({
+    Title = "Boxes", Flag = "top_boxes", Default = true,
+    Options = {
+        { Type = "ColorPicker", Title = "Color", Flag = "top_boxes_color", Default = Color3.fromRGB(255, 120, 170) },
+        { Type = "Toggle", Title = "Filled", Flag = "top_boxes_fill", Style = "Switch" },
+        { Type = "Slider", Title = "Thickness", Flag = "top_boxes_thick", Min = 1, Max = 5, Default = 1 },
+    },
+})
+TopEsp:AddToggle({
+    Title = "Names", Flag = "top_names",
+    Options = function(menu)
+        menu:AddColorPicker({ Title = "Color", Flag = "top_names_color", Default = Color3.fromRGB(255, 255, 255) })
+        menu:AddSlider({ Title = "Text Size", Flag = "top_names_size", Min = 10, Max = 24, Default = 14 })
+    end,
+})
+TopEsp:AddColorPicker({ Title = "ESP Color", Flag = "top_color", Default = Color3.fromRGB(255, 120, 170) })
+
+local TopChams = TopVisuals:AddSection({ Title = "Chams", Icon = "palette" })
+TopChams:AddSlider({ Title = "Transparency", Flag = "top_chams", Min = 0, Max = 100, Default = 40, Suffix = "%" })
+
+local TopExtra = TopMisc:AddSection({ Title = "Misc", Icon = "settings" })
+TopExtra:AddToggle({ Title = "Switch In A Sub Tab", Style = "Switch", Flag = "top_switch" })
+TopExtra:AddButton({
+    Title = "Back To The Main Tab",
+    Callback = function() TopTabs:SelectMain() end,
+})
+
+NextUI:Info("NextUI", "Example loaded. Press INSERT or RIGHT SHIFT to toggle.")
+CopyCopy
+License
+NextUI is open source under the MIT License. You can use, modify and share it freely, as long as you keep the copyright notice. The full text is in the LICENSE file next to source.lua.
